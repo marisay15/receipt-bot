@@ -1,0 +1,34 @@
+name: Send Receipt to Discord
+
+on:
+  push:
+    paths:
+      - 'receipts/**'
+
+jobs:
+  send-to-discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install google-genai pillow requests
+
+      - name: Process and send new images
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'receipts/*' | while read -r file; do
+            if [[ "$file" =~ \.(png|jpg|jpeg|webp)$ ]]; then
+              python summarize.py "$file"
+            fi
+          done
