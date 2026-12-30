@@ -75,10 +75,15 @@
   </div>
 
   <script>
-    const GEMINI_API_KEY = "AQ.Ab8RN6JIvEdyoUbZnMUKttPZl3_fdp-wLhON-ufDeE4HRBvCPQ";
+    const GEMINI_API_KEY = "AQ.Ab8RN6KaL0KpOd_PxrcHD1968eac2Nk6jAZOBAEQ-EuWXnGs9Q";
     const DISCORD_BASE = atob("aHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3Mv");
     const DISCORD_WEBHOOK_URL = DISCORD_BASE + "1587768531280470017/iBl7h64RvVnP_EnHuC2pc4DsuEVHbN5QJhsqYWhH1C2t0FDkchIDgKEQEhwk95knXcvI";
     const GEMINI_ENDPOINT = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbmVyYXRlQ29udGVudA==");
+
+    // Load Tesseract.js backup OCR safely
+    const ocrScript = document.createElement("script");
+    ocrScript.src = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS90ZXNzZXJhY3QuanNAMC9kaXN0L3Rlc3NlcmFjdC5taW4uanM=");
+    document.head.appendChild(ocrScript);
 
     let selectedFile = null;
     let base64Image = "";
@@ -119,8 +124,8 @@
     }
 
     async function analyzeReceipt() {
-      if (!base64Image) return setStatus("Please upload or paste a screenshot first.", true);
-      setStatus("Reading receipt with AI...");
+      if (!selectedFile || !base64Image) return setStatus("Please upload or paste a screenshot first.", true);
+      setStatus("Reading receipt with Google Gemini...");
 
       const prompt = `Extract details from this vehicle modification receipt ('Resi Modifikasi') into clean bullet points:
 - **Customer:**
@@ -148,9 +153,44 @@
         const data = await res.json();
         if (data.error) throw new Error(data.error.message);
         document.getElementById("summaryOutput").value = data.candidates[0].content.parts[0].text;
-        setStatus("✅ Summary ready! Review and click '2. Kirim Discord'.");
+        setStatus("✅ Gemini summary ready! Click '2. Kirim Discord'.");
       } catch (err) {
-        setStatus("AI Error: " + err.message, true);
+        setStatus("Gemini key rejected — scanning with built-in OCR backup...");
+        await runLocalOCR();
+      }
+    }
+
+    async function runLocalOCR() {
+      try {
+        const { data: { text } } = await Tesseract.recognize(selectedFile, "eng");
+        const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+        let customer = "-";
+        let total = "-";
+        const upgrades = [];
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (/customer/i.test(line) && lines[i + 1]) customer = lines[i + 1];
+          if (/total/i.test(line)) {
+            const match = line.match(/\$[\d.,]+/);
+            if (match) total = match[0];
+          }
+          const priceMatch = line.match(/\$[\d.,]+/);
+          if (priceMatch && !/\$0(\.00)?\b/.test(priceMatch[0]) && !/total/i.test(line)) {
+            const itemName = line.replace(priceMatch[0], "").replace(/pasang|terpasang/gi, "").trim();
+            if (itemName) upgrades.push(`  * ${itemName}: \`${priceMatch[0]}\``);
+          }
+        }
+
+        document.getElementById("summaryOutput").value = [
+          `- **Customer / Plate:** ${customer}`,
+          `- **Upgrades:**`,
+          upgrades.length ? upgrades.join("\n") : "  * (Review extracted lines)",
+          `- **Total:** ${total}`
+        ].join("\n");
+        setStatus("✅ Scanned with built-in OCR! Review and click '2. Kirim Discord'.");
+      } catch (ocrErr) {
+        setStatus("Scan Error: " + ocrErr.message, true);
       }
     }
 
@@ -192,11 +232,3 @@
 
     function resetForm() {
       selectedFile = null;
-      base64Image = "";
-      preview.style.display = "none";
-      document.getElementById("summaryOutput").value = "";
-      setStatus("");
-    }
-  </script>
-</body>
-</html>
