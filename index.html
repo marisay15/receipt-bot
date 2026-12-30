@@ -81,7 +81,7 @@
     const GEMINI_ENDPOINT = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbmVyYXRlQ29udGVudA==");
 
     const ocrScript = document.createElement("script");
-    ocrScript.src = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS90ZXNzZXJhY3QuanNAMC9kaXN0L3Rlc3NlcmFjdC5taW4uanM=");
+    ocrScript.src = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS90ZXNzZXJhY3QuanNAMC9kaXN0L3Rlc3NlcmFjdC5taW4uanM=").replace("@0", "@5");
     document.head.appendChild(ocrScript);
 
     let selectedFile = null;
@@ -128,6 +128,23 @@
       el.textContent = msg;
     }
 
+    function postJSON(url, headers, bodyObj) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", url, true);
+        Object.keys(headers).forEach(k => xhr.setRequestHeader(k, headers[k]));
+        xhr.onload = () => {
+          try {
+            resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, data: JSON.parse(xhr.responseText), text: xhr.responseText });
+          } catch (e) {
+            resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, data: null, text: xhr.responseText });
+          }
+        };
+        xhr.onerror = () => reject(new Error("Network error"));
+        xhr.send(JSON.stringify(bodyObj));
+      });
+    }
+
     async function analyzeReceipt() {
       if (!selectedFile || !base64Image) return setStatus("Please upload or paste a screenshot first.", true);
       setStatus("Reading receipt with Google Gemini...");
@@ -140,24 +157,21 @@
 - **Total:**`;
 
       try {
-        const res = await fetch(GEMINI_ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": GEMINI_API_KEY
-          },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: selectedFile.type || "image/png", data: base64Image } }
-              ]
-            }]
-          })
+        const res = await postJSON(GEMINI_ENDPOINT, {
+          "Content-Type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY
+        }, {
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: selectedFile.type || "image/png", data: base64Image } }
+            ]
+          }]
         });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.message);
-        document.getElementById("summaryOutput").value = data.candidates[0].content.parts[0].text;
+        if (!res.ok || (res.data && res.data.error)) {
+          throw new Error(res.data?.error?.message || "HTTP " + res.status);
+        }
+        document.getElementById("summaryOutput").value = res.data.candidates[0].content.parts[0].text;
         setStatus("✅ Gemini summary ready! Click '2. Kirim Discord'.");
       } catch (err) {
         setStatus("Gemini key rejected — scanning with built-in OCR backup...");
@@ -167,6 +181,9 @@
 
     async function runLocalOCR() {
       try {
+        if (typeof Tesseract === "undefined") {
+          throw new Error("OCR engine still loading—wait 2 seconds and click '1. Auto Summarize' again.");
+        }
         const { data: { text } } = await Tesseract.recognize(selectedFile, "eng");
         const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
         let customer = "-";
@@ -199,7 +216,7 @@
       }
     }
 
-    async function sendToDiscord() {
+    function sendToDiscord() {
       const mechanic = document.getElementById("mechanicName").value.trim() || "Unknown";
       const service = document.getElementById("serviceType").value.trim();
       const summary = document.getElementById("summaryOutput").value.trim();
@@ -207,42 +224,35 @@
       if (!summary) return setStatus("Summary is empty. Run Auto Summarize first.", true);
 
       localStorage.setItem("mechanicName", mechanic);
-      setStatus("Sending to Discord...");
-
-      const safeFilename = "receipt.png";
-      const formData = new FormData();
-      const payload = {
-        embeds: [{
-          title: `🧾 Laporan Modifikasi (${service})`,
-          description: `**Mekanik:** ${mechanic}\n\n${summary.slice(0, 3800)}`,
-          color: 3066993,
-          image: selectedFile ? { url: `attachment://${safeFilename}` } : undefined
-        }]
-      };
-
-      formData.append("payload_json", JSON.stringify(payload));
-      if (selectedFile) formData.append("file", selectedFile, safeFilename);
-
-      try {
-        const res = await fetch(DISCORD_WEBHOOK_URL, { method: "POST", body: formData });
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`Discord (${res.status}): ${errText}`);
-        }
-        setStatus("🚀 Sent to Discord successfully!");
-        setStatus("🚀 Sent to Discord successfully!");
-      } catch (err) {
-        setStatus("Discord Error: " + err.message, true);
-      }
-    }
-
-    function resetForm() {
-      selectedFile = null;
-      base64Image = "";
-      preview.style.display = "none";
-      document.getElementById("summaryOutput").value = "";
-      setStatus("");
-    }
-  </script>
-</body>
-</html>
+setStatus("Sending to Discord...");
+const safeFilename = "receipt.png";
+const formData = new FormData();
+const payload = {
+embeds: [{
+title: 🧾 Laporan Modifikasi (${service}),
+description: **Mekanik:** ${mechanic}\n\n${summary.slice(0, 3800)},
+color: 3066993,
+image: selectedFile ? { url: attachment://${safeFilename} } : undefined
+}]
+};
+formData.append("payload_json", JSON.stringify(payload));
+if (selectedFile) formData.append("file", selectedFile, safeFilename);
+const xhr = new XMLHttpRequest();
+xhr.open("POST", DISCORD_WEBHOOK_URL, true);
+xhr.onload = () => {
+if (xhr.status >= 200 && xhr.status < 300) {
+setStatus("🚀 Sent to Discord successfully!");
+} else {
+setStatus("Discord Error (" + xhr.status + "): " + xhr.responseText, true);
+}
+};
+xhr.onerror = () => setStatus("Discord Network Error", true);
+xhr.send(formData);
+}
+function resetForm() {
+selectedFile = null;
+base64Image = "";
+preview.style.display = "none";
+document.getElementById("summaryOutput").value = "";
+setStatus("");
+}
