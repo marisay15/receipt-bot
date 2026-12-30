@@ -78,7 +78,7 @@
     const GEMINI_API_KEY = "AQ.Ab8RN6JIvEdyoUbZnMUKttPZl3_fdp-wLhON-ufDeE4HRBvCPQ";
     const DISCORD_BASE = atob("aHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3Mv");
     const DISCORD_WEBHOOK_URL = DISCORD_BASE + "1587768531280470017/iBl7h64RvVnP_EnHuC2pc4DsuEVHbN5QJhsqYWhH1C2t0FDkchIDgKEQEhwk95knXcvI";
-    const GEMINI_BASE = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbWVyYXRlQ29udGVudD9rZXk9").replace("gemerateContent", "generateContent");
+    const GEMINI_ENDPOINT = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbmVyYXRlQ29udGVudA==");
 
     let selectedFile = null;
     let base64Image = "";
@@ -130,10 +130,12 @@
 - **Total:**`;
 
       try {
-        const endpoint = GEMINI_BASE + encodeURIComponent(GEMINI_API_KEY);
-        const res = await fetch(endpoint, {
+        const res = await fetch(GEMINI_ENDPOINT, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": GEMINI_API_KEY
+          },
           body: JSON.stringify({
             contents: [{
               parts: [
