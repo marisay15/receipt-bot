@@ -230,3 +230,19 @@
           throw new Error(`Discord (${res.status}): ${errText}`);
         }
         setStatus("🚀 Sent to Discord successfully!");
+        setStatus("🚀 Sent to Discord successfully!");
+      } catch (err) {
+        setStatus("Discord Error: " + err.message, true);
+      }
+    }
+
+    function resetForm() {
+      selectedFile = null;
+      base64Image = "";
+      preview.style.display = "none";
+      document.getElementById("summaryOutput").value = "";
+      setStatus("");
+    }
+  </script>
+</body>
+</html>
