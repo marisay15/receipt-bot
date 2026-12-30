@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receipt Bot | Smart Receipt Scanner & Tracker</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+
+    p.subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+
+    .upload-box {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 32px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+      margin-bottom: 20px;
+    }
+
+    .upload-box:hover {
+      border-color: var(--primary);
+      background-color: #eff6ff;
+    }
+
+    .upload-box input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      width: 100%;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn:disabled {
+      background-color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 16px;
+      font-size: 0.9rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    #result {
+      margin-top: 20px;
+      padding: 16px;
+      background: var(--bg);
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      display: none;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧾 Receipt Bot</h1>
+    <p class="subtitle">Upload a receipt image to extract items, dates, and totals automatically.</p>
+
+    <label class="upload-box" id="dropZone">
+      <input type="file" id="receiptInput" accept="image/*,.pdf" />
+      <div id="fileLabel">Click or drag & drop a receipt here</div>
+    </label>
+
+    <button class="btn" id="scanBtn" disabled>Scan Receipt</button>
+
+    <div id="status"></div>
+    <pre id="result"></pre>
+  </div>
+
+  <script>
+    const receiptInput = document.getElementById('receiptInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const scanBtn = document.getElementById('scanBtn');
+    const status = document.getElementById('status');
+    const result = document.getElementById('result');
+
+    receiptInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        fileLabel.textContent = `Selected: ${file.name}`;
+        scanBtn.disabled = false;
+      }
+    });
+
+    scanBtn.addEventListener('click', async () => {
+      const file = receiptInput.files[0];
+      if (!file) return;
+
+      scanBtn.disabled = true;
+      status.textContent = 'Processing receipt...';
+      result.style.display = 'none';
+
+      // TODO: Replace this mock timeout with a fetch() call to your backend API
+      setTimeout(() => {
+        status.textContent = 'Done!';
+        result.style.display = 'block';
+        result.textContent = JSON.stringify({
+          merchant: "Sample Store",
+          date: "2026-12-30",
+          currency: "MYR",
+          total: 42.50,
+          status: "Parsed successfully (connect backend endpoint to process real files)"
+        }, null, 2);
+        scanBtn.disabled = false;
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
