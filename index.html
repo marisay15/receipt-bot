@@ -65,7 +65,7 @@
       <div class="btn-group">
         <button class="btn-ai" id="analyzeBtn" onclick="analyzeReceipt()">✨ 1. Auto Summarize</button>
         <button class="btn-discord" id="sendBtn" onclick="sendToDiscord()">💬 2. Kirim Discord</button>
-        <button class="btn-reset" onclick="resetForm()">🔄 Reset</button>
+        <button class="btn-reset" id="resetBtn" onclick="resetForm()">🔄 Reset</button>
       </div>
 
       <label>Hasil Summary (Editable before sending)</label>
@@ -80,7 +80,6 @@
     const DISCORD_WEBHOOK_URL = DISCORD_BASE + "1587768531280470017/iBl7h64RvVnP_EnHuC2pc4DsuEVHbN5QJhsqYWhH1C2t0FDkchIDgKEQEhwk95knXcvI";
     const GEMINI_ENDPOINT = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbmVyYXRlQ29udGVudA==");
 
-    // Load Tesseract.js backup OCR safely
     const ocrScript = document.createElement("script");
     ocrScript.src = atob("aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS90ZXNzZXJhY3QuanNAMC9kaXN0L3Rlc3NlcmFjdC5taW4uanM=");
     document.head.appendChild(ocrScript);
@@ -98,6 +97,12 @@
 
     dropzone.onclick = () => fileInput.click();
     fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+    dropzone.ondragover = (e) => e.preventDefault();
+    dropzone.ondrop = (e) => {
+      e.preventDefault();
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    };
 
     window.addEventListener("paste", (e) => {
       const item = [...e.clipboardData.items].find(i => i.type.startsWith("image/"));
@@ -225,10 +230,3 @@
           throw new Error(`Discord (${res.status}): ${errText}`);
         }
         setStatus("🚀 Sent to Discord successfully!");
-      } catch (err) {
-        setStatus("Discord Error: " + err.message, true);
-      }
-    }
-
-    function resetForm() {
-      selectedFile = null;
