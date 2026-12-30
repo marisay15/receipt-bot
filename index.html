@@ -3,169 +3,214 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Receipt Bot | Smart Receipt Scanner & Tracker</title>
+  <title>Garage Receipt Auto-Summary</title>
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --bg: #0f1117;
+      --card: #181b23;
+      --border: #2a2f3d;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #22c55e;
+      --discord: #5865F2;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px;
-    }
-
-    .container {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 32px;
-      width: 100%;
-      max-width: 480px;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    }
-
-    h1 {
-      font-size: 1.5rem;
-      margin-bottom: 8px;
-    }
-
-    p.subtitle {
-      color: var(--muted);
-      font-size: 0.95rem;
-      margin-bottom: 24px;
-    }
-
-    .upload-box {
-      border: 2px dashed var(--border);
-      border-radius: 8px;
-      padding: 32px 16px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.2s, background-color 0.2s;
-      margin-bottom: 20px;
-    }
-
-    .upload-box:hover {
-      border-color: var(--primary);
-      background-color: #eff6ff;
-    }
-
-    .upload-box input[type="file"] {
-      display: none;
-    }
-
-    .btn {
-      width: 100%;
-      background-color: var(--primary);
-      color: white;
-      border: none;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.2s;
-    }
-
-    .btn:hover {
-      background-color: var(--primary-hover);
-    }
-
-    .btn:disabled {
-      background-color: var(--muted);
-      cursor: not-allowed;
-    }
-
-    #status {
-      margin-top: 16px;
-      font-size: 0.9rem;
-      text-align: center;
-      color: var(--muted);
-    }
-
-    #result {
-      margin-top: 20px;
-      padding: 16px;
-      background: var(--bg);
-      border-radius: 8px;
-      font-family: monospace;
-      font-size: 0.85rem;
-      display: none;
-      white-space: pre-wrap;
-    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 24px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 20px; }
+    .header { text-align: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .header h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.5px; }
+    .header p { margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    input, textarea { width: 100%; background: #0f1117; border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 0.95rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .dropzone { border: 2px dashed var(--border); border-radius: 10px; padding: 28px; text-align: center; cursor: pointer; transition: 0.2s; }
+    .dropzone:hover { border-color: var(--accent); background: rgba(34, 197, 94, 0.05); }
+    .preview { max-width: 100%; max-height: 320px; border-radius: 8px; display: none; margin: 10px auto 0; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 600; font-size: 0.95rem; cursor: pointer; color: white; }
+    .btn-ai { background: var(--accent); color: #052e16; }
+    .btn-discord { background: var(--discord); }
+    .btn-reset { background: #374151; flex: 0.4; }
+    .status { font-size: 0.9rem; text-align: center; color: var(--accent); min-height: 20px; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>🧾 Receipt Bot</h1>
-    <p class="subtitle">Upload a receipt image to extract items, dates, and totals automatically.</p>
+    <div class="header">
+      <h1>🔧 GARAGE RECEIPT SYSTEM</h1>
+      <p>Upload or Paste (Ctrl + V) Resi Modifikasi • Auto-Summary & Discord Log</p>
+    </div>
 
-    <label class="upload-box" id="dropZone">
-      <input type="file" id="receiptInput" accept="image/*,.pdf" />
-      <div id="fileLabel">Click or drag & drop a receipt here</div>
-    </label>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>Gemini API Key</label>
+          <input type="password" id="geminiKey" placeholder="Paste Gemini API Key..." />
+        </div>
+        <div>
+          <label>Discord Webhook URL</label>
+          <input type="password" id="webhookUrl" placeholder="Paste Discord Webhook URL..." />
+        </div>
+      </div>
+    </div>
 
-    <button class="btn" id="scanBtn" disabled>Scan Receipt</button>
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>Nama Mekanik *</label>
+          <input type="text" id="mechanicName" placeholder="e.g. Marisa" />
+        </div>
+        <div>
+          <label>Jenis Layanan (Local / Import +50%)</label>
+          <input type="text" id="serviceType" value="LOCAL" />
+        </div>
+      </div>
 
-    <div id="status"></div>
-    <pre id="result"></pre>
+      <label>Screenshot Resi Modifikasi *</label>
+      <div class="dropzone" id="dropzone">
+        📸 <strong>Click to Upload, Drag & Drop, or Press Ctrl + V</strong><br />
+        <span style="font-size: 0.8rem; color: var(--muted);">PNG, JPG, WEBP</span>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <img id="preview" class="preview" />
+      </div>
+
+      <div class="btn-group">
+        <button class="btn-ai" id="analyzeBtn" onclick="analyzeReceipt()">✨ 1. Auto Summarize</button>
+        <button class="btn-discord" id="sendBtn" onclick="sendToDiscord()">💬 2. Kirim Discord</button>
+        <button class="btn-reset" onclick="resetForm()">🔄 Reset</button>
+      </div>
+
+      <label>Hasil Summary (Editable before sending)</label>
+      <textarea id="summaryOutput" rows="10" placeholder="Summary will appear here automatically..."></textarea>
+      <div class="status" id="status"></div>
+    </div>
   </div>
 
   <script>
-    const receiptInput = document.getElementById('receiptInput');
-    const fileLabel = document.getElementById('fileLabel');
-    const scanBtn = document.getElementById('scanBtn');
-    const status = document.getElementById('status');
-    const result = document.getElementById('result');
+    let selectedFile = null;
+    let base64Image = "";
 
-    receiptInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        fileLabel.textContent = `Selected: ${file.name}`;
-        scanBtn.disabled = false;
-      }
+    window.onload = () => {
+      document.getElementById("geminiKey").value = localStorage.getItem("geminiKey") || "";
+      document.getElementById("webhookUrl").value = localStorage.getItem("webhookUrl") || "";
+      document.getElementById("mechanicName").value = localStorage.getItem("mechanicName") || "";
+    };
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const preview = document.getElementById("preview");
+
+    dropzone.onclick = () => fileInput.click();
+    fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+    window.addEventListener("paste", (e) => {
+      const item = [...e.clipboardData.items].find(i => i.type.startsWith("image/"));
+      if (item) handleFile(item.getAsFile());
     });
 
-    scanBtn.addEventListener('click', async () => {
-      const file = receiptInput.files[0];
+    function handleFile(file) {
       if (!file) return;
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        preview.src = reader.result;
+        preview.style.display = "block";
+        base64Image = reader.result.split(",")[1];
+        setStatus("Image loaded! Click '1. Auto Summarize'.");
+      };
+      reader.readAsDataURL(file);
+    }
 
-      scanBtn.disabled = true;
-      status.textContent = 'Processing receipt...';
-      result.style.display = 'none';
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById("status");
+      el.style.color = isError ? "#ef4444" : "#22c55e";
+      el.textContent = msg;
+    }
 
-      // TODO: Replace this mock timeout with a fetch() call to your backend API
-      setTimeout(() => {
-        status.textContent = 'Done!';
-        result.style.display = 'block';
-        result.textContent = JSON.stringify({
-          merchant: "Sample Store",
-          date: "2026-12-30",
-          currency: "MYR",
-          total: 42.50,
-          status: "Parsed successfully (connect backend endpoint to process real files)"
-        }, null, 2);
-        scanBtn.disabled = false;
-      }, 1000);
-    });
+    async function analyzeReceipt() {
+      const apiKey = document.getElementById("geminiKey").value.trim();
+      if (!apiKey) return setStatus("Please enter your Gemini API Key first.", true);
+      if (!base64Image) return setStatus("Please upload or paste a screenshot first.", true);
+
+      localStorage.setItem("geminiKey", apiKey);
+      setStatus("Reading receipt with AI...");
+
+      const prompt = `Extract details from this vehicle modification receipt ('Resi Modifikasi') into clean bullet points:
+- **Customer:**
+- **Plate (Plat):**
+- **Status (Terpasang):**
+- **Upgrades (exclude $0 Stock items):** (bulleted list with prices)
+- **Total:**`;
+
+      try {
+        const res = await fetch("https://googleapis.com" + encodeURIComponent(apiKey), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: selectedFile.type || "image/png", data: base64Image } }
+              ]
+            }]
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        document.getElementById("summaryOutput").value = data.candidates[0].content.parts[0].text;
+        setStatus("✅ Summary ready! Review and click '2. Kirim Discord'.");
+      } catch (err) {
+        setStatus("AI Error: " + err.message, true);
+      }
+    }
+
+    async function sendToDiscord() {
+      const webhook = document.getElementById("webhookUrl").value.trim();
+      const mechanic = document.getElementById("mechanicName").value.trim() || "Unknown";
+      const service = document.getElementById("serviceType").value.trim();
+      const summary = document.getElementById("summaryOutput").value.trim();
+
+      if (!webhook) return setStatus("Please enter your Discord Webhook URL.", true);
+      if (!summary) return setStatus("Summary is empty. Run Auto Summarize first.", true);
+
+      localStorage.setItem("webhookUrl", webhook);
+      localStorage.setItem("mechanicName", mechanic);
+      setStatus("Sending to Discord...");
+
+      const safeFilename = "receipt.png";
+      const formData = new FormData();
+      const payload = {
+        embeds: [{
+          title: `🧾 Laporan Modifikasi (${service})`,
+          description: `**Mekanik:** ${mechanic}\n\n${summary.slice(0, 3800)}`,
+          color: 3066993,
+          image: selectedFile ? { url: `attachment://${safeFilename}` } : undefined
+        }]
+      };
+
+      formData.append("payload_json", JSON.stringify(payload));
+      if (selectedFile) formData.append("file", selectedFile, safeFilename);
+
+      try {
+        const res = await fetch(webhook, { method: "POST", body: formData });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Discord (${res.status}): ${errText}`);
+        }
+        setStatus("🚀 Sent to Discord successfully!");
+      } catch (err) {
+        setStatus("Discord Error: " + err.message, true);
+      }
+    }
+
+    function resetForm() {
+      selectedFile = null;
+      base64Image = "";
+      preview.style.display = "none";
+      document.getElementById("summaryOutput").value = "";
+      setStatus("");
+    }
   </script>
 </body>
 </html>
